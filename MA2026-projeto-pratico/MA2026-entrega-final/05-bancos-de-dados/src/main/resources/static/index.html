@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vila Viva | Planilhas</title>
+<style>body {
+    font: 16px system-ui;
+    background: #f3f7f6;
+    color: #163a36;
+    margin: 0
+}
+
+main {
+    max-width: 1000px;
+    margin: 48px auto;
+    padding: 24px
+}
+
+h1 {
+    margin: 0
+}
+
+section {
+    background: white;
+    border: 1px solid #dce6e3;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+    overflow: auto
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse
+}
+
+td, th {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #ddd
+}
+
+input, button {
+    padding: 10px;
+    margin: 5px
+}
+
+button {
+    background: #176b59;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer
+}
+
+a {
+    color: #176b59
+}</style>
+<main><h1>Vila Viva</h1>
+    <p>Repositório de planilhas epidemiológicas</p>
+    <section><h2>Planilhas cadastradas</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Arquivo</th>
+                <th>Categoria</th>
+                <th>Tamanho</th>
+                <th>Ação</th>
+            </tr>
+            </thead>
+            <tbody id="linhas"></tbody>
+        </table>
+    </section>
+    <section><h2>Cadastrar planilha</h2>
+        <form id="form"><label>Categoria <input name="categoria" maxlength="100" required></label><label>Arquivo <input
+                type="file" name="arquivo" accept=".xlsx" required></label>
+            <button>Enviar</button>
+        </form>
+        <p id="msg" role="status"></p></section>
+</main>
+<script>const linhas = document.querySelector('#linhas'), msg = document.querySelector('#msg');
+
+async function listar() {
+    try {
+        const r = await fetch('/api/planilhas');
+        if (!r.ok) throw Error();
+        const dados = await r.json();
+        linhas.replaceChildren();
+        for (const p of dados) {
+            const tr = document.createElement('tr');
+            for (const v of [p.id, p.nome, p.categoria, (p.tamanho / 1024).toFixed(1) + ' KB']) {
+                const td = document.createElement('td');
+                td.textContent = v;
+                tr.append(td)
+            }
+            const td = document.createElement('td'), a = document.createElement('a');
+            a.href = '/api/planilhas/' + p.id + '/download';
+            a.textContent = 'Baixar';
+            td.append(a);
+            tr.append(td);
+            linhas.append(tr)
+        }
+    } catch (e) {
+        msg.textContent = 'Não foi possível carregar as planilhas.'
+    }
+}
+
+document.querySelector('#form').onsubmit = async e => {
+    e.preventDefault();
+    try {
+        const r = await fetch('/api/planilhas', {method: 'POST', body: new FormData(e.target)});
+        if (!r.ok) throw Error();
+        e.target.reset();
+        msg.textContent = 'Planilha cadastrada!';
+        await listar()
+    } catch (e) {
+        msg.textContent = 'Falha no envio. Verifique o arquivo e o tamanho (até 20 MB).'
+    }
+};
+listar();</script>
+</html>
